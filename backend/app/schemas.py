@@ -111,6 +111,7 @@ class AnalysisResult(BaseModel):
     noise: dict[str, Any] = Field(default_factory=dict)
     reasons: list[str] = Field(default_factory=list)
     cluster_id: str | None = None
+    explanation: str = ""
     # Step 3: evidence fusion and missing-modality fallback
     fused_label: str | None = None
     suggested_label: str | None = None
@@ -143,6 +144,19 @@ class EvaluationSummary(BaseModel):
     disagrees: int = 0
     errors: int = 0
     reviews: list[AdaptionReview] = Field(default_factory=list)
+
+
+class Explanation(BaseModel):
+    """Plain-language explanation of one analysis result."""
+
+    observation_id: str
+    explanation: str = ""
+    signals: dict[str, Any] = Field(default_factory=dict)
+    reasons: list[str] = Field(default_factory=list)
+    fusion_reasons: list[str] = Field(default_factory=list)
+    evidence: list[EvidenceItem] = Field(default_factory=list)
+    cluster: Cluster | None = None
+    adaption_review: AdaptionReview | None = None
 
 
 class ClusterMember(BaseModel):

@@ -9,6 +9,7 @@ import numpy as np
 
 from .analysis.cluster import cluster_embeddings, coherence_of
 from .analysis.fusion import ContextExample, fuse
+from .explain import build_explanation
 from .analysis.novelty import Reference, _unit, score_novelty
 from .config import settings
 from .ingest.pipeline import scan_directory
@@ -20,6 +21,7 @@ from .schemas import (
     AdaptionReview,
     AnalysisResult,
     AnalysisSummary,
+    Explanation,
     Cluster,
     ClusterMember,
     EvaluationSummary,
@@ -214,6 +216,10 @@ def analyze() -> AnalysisSummary:
                 )
             )
 
+    cluster_by_id = {c.id: c for c in clusters}
+    for r in results:
+        r.explanation = build_explanation(r, cluster=cluster_by_id.get(r.cluster_id))
+
     store.save_analysis(results)
     store.save_clusters(clusters)
     return AnalysisSummary(
@@ -248,6 +254,42 @@ def evaluate_with_adaption() -> EvaluationSummary:
 
 def list_reviews() -> list[AdaptionReview]:
     return get_store().list_reviews()
+
+
+def explain_observation(obs_id: str) -> Explanation:
+    """Build a full, plain-language explanation for one observation."""
+    store = get_store()
+    result = store.get_analysis(obs_id)
+    if result is None:
+        raise KeyError(obs_id)
+    clusters = {c.id: c for c in store.list_clusters()}
+    reviews = {r.observation_id: r for r in store.list_reviews()}
+    cluster = clusters.get(result.cluster_id) if result.cluster_id else None
+    review = reviews.get(obs_id)
+    obs = store.get_observation(obs_id)
+    text = build_explanation(result, observation=obs, cluster=cluster, review=review)
+    result.explanation = text
+    return Explanation(
+        observation_id=obs_id,
+        explanation=text,
+        signals={
+            "predicted_label": result.predicted_label,
+            "model_confidence": result.confidence,
+            "entropy": result.entropy,
+            "reference_similarity": result.reference_similarity,
+            "novelty_score": result.novelty_score,
+            "fused_label": result.fused_label,
+            "fused_confidence": result.fused_confidence,
+            "fusion_mode": result.fusion_mode,
+            "fallback_used": result.fallback_used,
+            "noise": result.noise,
+        },
+        reasons=result.reasons,
+        fusion_reasons=result.fusion_reasons,
+        evidence=result.evidence,
+        cluster=cluster,
+        adaption_review=review,
+    )
 
 
 def _summarize_reviews(reviews: list[AdaptionReview]) -> EvaluationSummary:

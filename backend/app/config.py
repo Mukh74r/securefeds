@@ -35,7 +35,7 @@ class Settings:
     adaption_api_key: str | None = os.getenv("ADAPTION_API_KEY")
     adaption_model: str = os.getenv("SECUREFEDS_ADAPTION_MODEL", "gemma-4-31b-it")
     adaption_timeout: float = float(os.getenv("SECUREFEDS_ADAPTION_TIMEOUT", "60"))
-    adaption_workers: int = int(os.getenv("SECUREFEDS_ADAPTION_WORKERS", "4"))
+    adaption_workers: int = int(os.getenv("SECUREFEDS_ADAPTION_WORKERS", "2"))
 
     # Step 2: open-set novelty, noise gate and clustering
     # Defaults fit the current AST / ViT embeddings. Re-tune them for other models.
@@ -66,6 +66,10 @@ class Settings:
     @property
     def samples_dir(self) -> Path:
         return self.data_dir / "samples"
+
+    @property
+    def uploads_dir(self) -> Path:
+        return self.data_dir / "uploads"
 
     @property
     def db_path(self) -> Path:

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SecureFeds Dashboard</title>
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --card:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --known:#22c55e; --unknown:#f59e0b; --noise:#ef4444; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:16px 24px; background:var(--panel); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  header h1 { margin:0; font-size:20px; }
+  header .sub { color:var(--muted); font-size:13px; }
+  .btn { background:var(--accent); color:#0f172a; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:600; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn.secondary { background:var(--card); color:var(--text); }
+  main { padding:16px 24px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+  .card { background:var(--panel); padding:14px; border-radius:8px; }
+  .card .n { font-size:26px; font-weight:700; }
+  .card .l { color:var(--muted); font-size:12px; }
+  .section { background:var(--panel); border-radius:8px; padding:14px; margin-bottom:16px; }
+  .section h2 { margin:0 0 10px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:8px; text-align:left; border-bottom:1px solid var(--card); }
+  th { color:var(--muted); font-weight:600; }
+  tr { cursor:pointer; }
+  tr:hover { background:var(--card); }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; color:#0f172a; }
+  .badge.known { background:var(--known); }
+  .badge.unknown { background:var(--unknown); }
+  .badge.noise { background:var(--noise); }
+  .detail { background:var(--card); border-radius:6px; padding:12px; margin-top:10px; font-size:13px; }
+  .detail h3 { margin:0 0 6px; font-size:14px; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:760px){ .row{grid-template-columns:1fr;} }
+  pre { white-space:pre-wrap; word-break:break-word; background:#0b1220; padding:8px; border-radius:6px; font-size:12px; }
+  .muted { color:var(--muted); }
+  .statusline { font-size:12px; color:var(--muted); }
+  ul { margin:6px 0; padding-left:18px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>SecureFeds Dashboard</h1>
+    <div class="sub">Biodiversity discovery results</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn secondary" id="btnIngest">Ingest</button>
+    <button class="btn secondary" id="btnAnalyze">Analyze</button>
+    <button class="btn secondary" id="btnEval">Evaluate (Adaption)</button>
+    <button class="btn" id="btnRefresh">Refresh</button>
+  </div>
+</header>
+<main>
+  <div class="statusline" id="status">Ready.</div>
+  <div class="cards" id="cards"></div>
+  <div class="section">
+    <h2>Load file</h2>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="file" id="fileInput" multiple>
+      <button class="btn" id="btnUpload">Upload and ingest</button>
+      <span class="muted" id="uploadStatus"></span>
+    </div>
+  </div>
+  <div class="row">
+    <div class="section">
+      <h2>Observations</h2>
+      <table>
+        <thead><tr><th>File</th><th>Source</th><th>Status</th><th>Label</th><th>Confidence</th><th>Cluster</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="section">
+      <h2>Detail</h2>
+      <div id="detail" class="muted">Select an observation.</div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>Clusters</h2>
+    <div id="clusters"></div>
+  </div>
+  <div class="section">
+    <h2>Adaption evaluation</h2>
+    <div id="eval"></div>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const setStatus = t => $('status').textContent = t;
+async function api(path, opts){ const r = await fetch(path, opts); if(!r.ok){ throw new Error(path+' '+r.status); } return r.json(); }
+
+let state = { analysis:[], clusters:[], reviews:[], evalSummary:null, observations:[] };
+
+function renderCards(){
+  const a = state.analysis;
+  const total = a.length;
+  const known = a.filter(x=>x.status==='known').length;
+  const unknown = a.filter(x=>x.status==='unknown').length;
+  const noise = a.filter(x=>x.status==='noise').length;
+  const fallback = a.filter(x=>x.fallback_used).length;
+  $('cards').innerHTML = [
+    ['Total', total], ['Known', known], ['Unknown', unknown], ['Noise', noise],
+    ['Fallback', fallback], ['Clusters', state.clusters.length],
+  ].map(([l,n])=>`<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+}
+
+function renderRows(){
+  $('rows').innerHTML = state.analysis.map(r=>{
+    const name = r.path.split('/').pop();
+    return `<tr data-id="${r.observation_id}">
+      <td>${name}</td><td>${r.source_type}</td>
+      <td><span class="badge ${r.status}">${r.status}</span></td>
+      <td>${r.fused_label||r.suggested_label||'-'}</td>
+      <td>${(r.fused_confidence||0).toFixed(3)}</td>
+      <td>${r.cluster_id||'-'}</td>
+    </tr>`;
+  }).join('');
+  $('rows').querySelectorAll('tr').forEach(tr=>{
+    tr.onclick = ()=> showDetail(tr.dataset.id);
+  });
+}
+
+async function showDetail(id){
+  const el = $('detail');
+  el.textContent = 'Loading...';
+  try {
+    const exp = await api('/analysis/'+id+'/explanation');
+    const r = state.analysis.find(x=>x.observation_id===id);
+    let html = '';
+    html += `<h3>${id}</h3>`;
+    html += `<p>${exp.explanation}</p>`;
+    html += `<div><b>Signals:</b> confidence ${exp.signals.model_confidence}, entropy ${exp.signals.entropy}, novelty ${exp.signals.novelty_score}, fused ${exp.signals.fused_confidence} (${exp.signals.fusion_mode})</div>`;
+    if (exp.reasons && exp.reasons.length) {
+      html += `<div><b>Reasons:</b><ul>${exp.reasons.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+    }
+    if (exp.evidence && exp.evidence.length) {
+      html += `<div><b>Evidence:</b><ul>${exp.evidence.map(e=>`<li>[${e.source}/${e.kind}] ${e.label||''} score=${e.score} - ${e.detail}</li>`).join('')}</ul></div>`;
+    }
+    if (exp.cluster) {
+      html += `<div><b>Cluster:</b> ${exp.cluster.id} (size ${exp.cluster.size}, coherence ${exp.cluster.coherence})</div>`;
+    }
+    if (exp.adaption_review) {
+      const rv = exp.adaption_review;
+      html += `<div><b>Adaption:</b> ${rv.verdict||rv.error} ${rv.agrees===true?'(agrees)':rv.agrees===false?'(disagrees)':''} - ${rv.reason||''}</div>`;
+    }
+    if (r && r.noise && Object.keys(r.noise).length) {
+      html += `<pre>${JSON.stringify(r.noise,null,2)}</pre>`;
+    }
+    el.innerHTML = html;
+  } catch(e){ el.textContent = 'Error: '+e.message; }
+}
+
+function renderClusters(){
+  const c = $('clusters');
+  if (!state.clusters.length){ c.innerHTML = '<span class="muted">No clusters.</span>'; return; }
+  c.innerHTML = state.clusters.map(cl=>`
+    <div class="detail">
+      <b>${cl.id}</b> (${cl.source_type}, size ${cl.size}, coherence ${cl.coherence})<br>
+      members: ${cl.members.map(m=>m.observation_id).join(', ')}
+    </div>
+  `).join('');
+}
+
+function renderEval(){
+  const e = $('eval');
+  if (state.evalSummary) {
+    const s = state.evalSummary;
+    e.innerHTML = `<div>model=${s.model} total=${s.total} reviewed=${s.reviewed} agrees=${s.agrees} disagrees=${s.disagrees} errors=${s.errors}</div>`;
+  } else {
+    e.innerHTML = '<span class="muted">Not evaluated yet.</span>';
+  }
+  if (state.reviews.length) {
+    e.innerHTML += '<div class="detail"><ul>' +
+      state.reviews.map(r=>`<li>${r.observation_id}: ours? / adaption=${r.verdict||r.error} ${r.agrees===true?'agree':r.agrees===false?'DISAGREE':''} - ${r.reason||''}</li>`).join('') +
+      '</ul></div>';
+  }
+}
+
+async function refresh(){
+  setStatus('Loading...');
+  try {
+    const [analysis, clusters, reviews] = await Promise.all([
+      api('/analysis'), api('/clusters'), api('/evaluations').catch(()=>[])
+    ]);
+    state.analysis = analysis;
+    state.clusters = clusters;
+    state.reviews = reviews;
+    // eval summary derived
+    const total = reviews.length;
+    const reviewed = reviews.filter(r=>!r.error).length;
+    const agrees = reviews.filter(r=>r.agrees===true).length;
+    const disagrees = reviews.filter(r=>r.agrees===false).length;
+    const errors = reviews.filter(r=>r.error).length;
+    state.evalSummary = total? {model: (reviews[0]&&reviews[0].model)||'', total, reviewed, agrees, disagrees, errors} : null;
+    renderCards(); renderRows(); renderClusters(); renderEval();
+    setStatus('Loaded '+analysis.length+' results.');
+  } catch(e){ setStatus('Error: '+e.message); }
+}
+
+async function runAction(path, label){
+  setStatus(label+'...');
+  try { await api(path, {method:'POST'}); setStatus(label+' done.'); await refresh(); }
+  catch(e){ setStatus(label+' failed: '+e.message); }
+}
+
+$('btnRefresh').onclick = refresh;
+$('btnIngest').onclick = ()=>runAction('/ingest','Ingest');
+$('btnAnalyze').onclick = ()=>runAction('/analyze','Analyze');
+$('btnEval').onclick = ()=>runAction('/evaluate/adaption','Evaluate');
+$('btnUpload').onclick = async ()=>{
+  const input = $('fileInput');
+  if (!input.files || !input.files.length){ $('uploadStatus').textContent='Choose files first.'; return; }
+  const fd = new FormData();
+  for (const f of input.files) fd.append('files', f);
+  $('uploadStatus').textContent = 'Uploading...';
+  try {
+    const r = await fetch('/ingest/upload', {method:'POST', body: fd});
+    if(!r.ok) throw new Error(r.status);
+    const data = await r.json();
+    $('uploadStatus').textContent = 'Ingested '+data.observations.length+' observations.';
+    await refresh();
+  } catch(e){ $('uploadStatus').textContent = 'Upload failed: '+e.message; }
+};
+refresh();
+</script>
+</body>
+</html>

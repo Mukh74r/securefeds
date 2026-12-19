@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import tempfile
+import uuid
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, HTMLResponse
 
 from . import services
 from .config import settings
 from .schemas import (
     AdaptionReview,
     AnalysisResult,
+    Explanation,
     AnalysisSummary,
     Cluster,
     EvaluationSummary,
@@ -39,6 +42,22 @@ def health() -> dict:
 def ingest(directory: str | None = None) -> IngestResult:
     try:
         return services.ingest(Path(directory) if directory else None)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.post("/ingest/upload", response_model=IngestResult)
+async def ingest_upload(files: list[UploadFile] = File(...)) -> IngestResult:
+    """Upload audio, image and optional metadata files, then ingest them."""
+    run_dir = settings.uploads_dir / uuid.uuid4().hex
+    run_dir.mkdir(parents=True, exist_ok=True)
+    for upload in files:
+        name = upload.filename or "file"
+        dest = run_dir / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(await upload.read())
+    try:
+        return services.ingest(run_dir)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -91,6 +110,14 @@ def analysis_for_observation(obs_id: str) -> AnalysisResult:
     return result
 
 
+@app.get("/analysis/{obs_id}/explanation", response_model=Explanation)
+def explain_observation(obs_id: str) -> Explanation:
+    try:
+        return services.explain_observation(obs_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="no analysis yet") from exc
+
+
 @app.get("/clusters", response_model=list[Cluster])
 def clusters() -> list[Cluster]:
     return services.get_store().list_clusters()
@@ -134,3 +161,18 @@ async def predict_image_file(file: UploadFile = File(...), top_k: int = 5) -> Pr
         return services.get_image_model().predict(tmp_path, top_k=top_k)
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+_DASHBOARD = Path(__file__).parent / "static" / "index.html"
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard() -> HTMLResponse:
+    if not _DASHBOARD.exists():
+        return HTMLResponse("<h1>SecureFeds</h1><p>Dashboard not found.</p>", status_code=404)
+    return HTMLResponse(_DASHBOARD.read_text(encoding="utf-8"))
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard_alias() -> HTMLResponse:
+    return dashboard()

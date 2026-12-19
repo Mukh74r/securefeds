@@ -72,6 +72,22 @@ Biodiversity discovery platform for OOTY HACKS 2026, Mission 02.
   metadata (`bird_chirp_03.wav`, content-only fallback) and a labelled but
   too-quiet call (`bird_chirp_04_quiet.wav`, metadata-only fallback).
 
+## Step 4 (done)
+
+- **Explainability** (`backend/app/explain.py`)
+  - Each analysis result now carries a plain-language `explanation` field that
+    states the decision, the signals (confidence, entropy, novelty score,
+    similarity), the modalities used and missing, fallback use, cluster and the
+    Adaption reviewer verdict.
+  - New endpoint `GET /analysis/{id}/explanation` returns the explanation plus
+    the raw signals, reasons, fusion reasons, evidence items, cluster and
+    Adaption review in one call.
+- **Dashboard** (`backend/app/static/index.html`, served at `/`)
+  - Single page with summary cards, an observations table, a detail panel,
+    cluster list and Adaption evaluation summary.
+  - Buttons run ingestion, analysis and Adaption review without leaving the page.
+  - No build step; vanilla HTML, CSS and JavaScript.
+
 ## Run
 
 ```bash
@@ -90,6 +106,7 @@ First run downloads the two models from Hugging Face (about 400 MB).
 |---|---|---|
 | GET | `/health` | Service and model names |
 | POST | `/ingest?directory=...` | Scan a folder, save observations and quality report |
+| POST | `/ingest/upload` | Upload audio/image (and optional metadata) files, then ingest |
 | GET | `/observations` | List ingested observations |
 | GET | `/quality-report` | Last ingestion quality report |
 | POST | `/observations/{id}/predict?top_k=5` | Run the right model for this observation |
@@ -99,9 +116,11 @@ First run downloads the two models from Hugging Face (about 400 MB).
 | POST | `/analyze` | Run noise gate, novelty check and clustering on all observations |
 | GET | `/analysis` | Analysis result for every observation |
 | GET | `/analysis/{id}` | Analysis result, reasons and noise metrics for one observation |
+| GET | `/analysis/{id}/explanation` | Plain-language explanation and full signal breakdown for one observation |
 | GET | `/clusters` | Groups of unknown observations |
 | POST | `/evaluate/adaption` | Send every fused result to the Adaption reviewer, return the agreement summary |
 | GET | `/evaluations` | Saved Adaption reviews |
+| GET | `/` | Simple results dashboard |
 
 ## Settings (environment variables)
 
@@ -112,7 +131,7 @@ First run downloads the two models from Hugging Face (about 400 MB).
 - `SECUREFEDS_TOP_K` — number of labels to return (default 5)
 - `ADAPTION_API_KEY` — Adaption AI key (used for the reviewer)
 - `SECUREFEDS_ADAPTION_MODEL` — Adaption-hosted reviewer model (default `gemma-4-31b-it`)
-- `SECUREFEDS_ADAPTION_TIMEOUT`, `SECUREFEDS_ADAPTION_WORKERS` — reviewer timeout in seconds (default 60) and parallel calls (default 4)
+- `SECUREFEDS_ADAPTION_TIMEOUT`, `SECUREFEDS_ADAPTION_WORKERS` — reviewer timeout in seconds (default 60) and parallel calls (default 2; raise it only if your Adaption rate limit allows)
 - `SECUREFEDS_KNOWN_MIN_CONFIDENCE` — minimum top-1 confidence for `known` (default 0.25)
 - `SECUREFEDS_KNOWN_MAX_ENTROPY` — maximum normalised entropy for `known` (default 0.85)
 - `SECUREFEDS_KNOWN_MAX_DISTANCE` — maximum cosine distance from a known example (default 0.04)
