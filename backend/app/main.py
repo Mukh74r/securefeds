@@ -146,6 +146,12 @@ def expert_labels() -> dict:
     return services.list_expert_labels()
 
 
+@app.get("/export/labels")
+def export_labels() -> list[dict]:
+    """Export expert-validated labels joined with observation and analysis data."""
+    return services.export_labels()
+
+
 @app.get("/last-upload")
 def last_upload() -> dict:
     ids = services.get_last_upload()

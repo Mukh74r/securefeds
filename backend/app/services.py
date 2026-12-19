@@ -274,6 +274,42 @@ def list_expert_labels() -> dict[str, str]:
     return get_store().list_expert_labels()
 
 
+def export_labels() -> list[dict]:
+    """Export expert-validated labels joined with observation and analysis data.
+
+    Each row is one confirmed observation, ready to become training data.
+    """
+    store = get_store()
+    expert_labels = store.list_expert_labels()
+    observations = {o.id: o for o in store.list_observations()}
+    analysis = {r.observation_id: r for r in store.list_analysis()}
+    reviews = {r.observation_id: r for r in store.list_reviews()}
+    rows: list[dict] = []
+    for obs_id, species in expert_labels.items():
+        obs = observations.get(obs_id)
+        result = analysis.get(obs_id)
+        review = reviews.get(obs_id)
+        rows.append(
+            {
+                "observation_id": obs_id,
+                "species": species,
+                "source_type": obs.source_type if obs else None,
+                "path": obs.path if obs else None,
+                "site": obs.meta.site if obs else None,
+                "habitat": obs.meta.habitat if obs else None,
+                "recorded_at": obs.meta.recorded_at if obs else None,
+                "predicted_label": result.predicted_label if result else None,
+                "fused_label": result.fused_label if result else None,
+                "suggested_label": result.suggested_label if result else None,
+                "fused_confidence": result.fused_confidence if result else None,
+                "status": result.status if result else None,
+                "adaption_verdict": review.verdict if review else None,
+                "adaption_agrees": review.agrees if review else None,
+            }
+        )
+    return rows
+
+
 def save_last_upload(ids: list[str]) -> None:
     get_store().save_last_upload(ids)
 
