@@ -40,7 +40,8 @@ class ImageClassifier:
         inputs = self._processor(images=image.convert("RGB"), return_tensors="pt")
         inputs = {key: value.to(self.device) for key, value in inputs.items()}
         outputs = self._model(**inputs, output_hidden_states=True)
-        probs = torch.softmax(outputs.logits[0], dim=-1)
+        temperature = max(float(settings.image_temperature), 1e-3)
+        probs = torch.softmax(outputs.logits[0] / temperature, dim=-1)
         values, indices = torch.topk(probs, k=min(k, probs.shape[-1]))
         id2label = self._model.config.id2label
         scores = [

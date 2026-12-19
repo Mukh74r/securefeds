@@ -5,46 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SecureFeds Dashboard</title>
 <style>
-  :root { --bg:#0f172a; --panel:#1e293b; --card:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --known:#22c55e; --unknown:#f59e0b; --noise:#ef4444; }
+  :root {
+    --bg:#0b1220; --panel:#131c2e; --card:#1e293b; --card2:#24304a;
+    --text:#e6edf7; --muted:#94a3b8; --accent:#38bdf8; --accent2:#818cf8;
+    --known:#22c55e; --unknown:#f59e0b; --noise:#ef4444; --border:#2a3650;
+    --radius:10px;
+  }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
-  header { padding:16px 24px; background:var(--panel); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
-  header h1 { margin:0; font-size:20px; }
-  header .sub { color:var(--muted); font-size:13px; }
-  .btn { background:var(--accent); color:#0f172a; border:none; padding:8px 14px; border-radius:6px; cursor:pointer; font-weight:600; }
-  .btn:disabled { opacity:.5; cursor:not-allowed; }
-  .btn.secondary { background:var(--card); color:var(--text); }
-  main { padding:16px 24px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
-  .card { background:var(--panel); padding:14px; border-radius:8px; }
-  .card .n { font-size:26px; font-weight:700; }
-  .card .l { color:var(--muted); font-size:12px; }
-  .section { background:var(--panel); border-radius:8px; padding:14px; margin-bottom:16px; }
-  .section h2 { margin:0 0 10px; font-size:16px; }
+  html,body { margin:0; padding:0; }
+  body { font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.45; }
+  header {
+    position:sticky; top:0; z-index:10;
+    padding:14px 24px; background:rgba(19,28,46,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;
+  }
+  header h1 { margin:0; font-size:20px; letter-spacing:.2px; }
+  header .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  .btn { background:var(--accent); color:#0b1220; border:none; padding:8px 14px; border-radius:8px;
+    cursor:pointer; font-weight:600; font-size:13px; transition:transform .05s,opacity .15s; }
+  .btn:hover { opacity:.92; }
+  .btn:active { transform:translateY(1px); }
+  .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .btn.secondary { background:var(--card2); color:var(--text); border:1px solid var(--border); }
+  .btn.danger { background:var(--noise); color:#fff; }
+  .btn.small { padding:5px 10px; font-size:12px; }
+  main { padding:18px 24px 40px; max-width:1280px; margin:0 auto; }
+  .statusline { font-size:13px; color:var(--muted); margin-bottom:14px; padding:8px 12px;
+    background:var(--panel); border:1px solid var(--border); border-radius:8px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:var(--panel); border:1px solid var(--border); padding:14px; border-radius:var(--radius); }
+  .card .n { font-size:26px; font-weight:700; line-height:1; }
+  .card .l { color:var(--muted); font-size:12px; margin-top:6px; text-transform:uppercase; letter-spacing:.6px; }
+  .card.accent { border-color:var(--accent); }
+  .section { background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);
+    padding:16px; margin-bottom:18px; }
+  .section h2 { margin:0 0 12px; font-size:16px; display:flex; align-items:center; gap:8px; }
+  .section h2 .count { color:var(--muted); font-weight:400; font-size:13px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
-  th,td { padding:8px; text-align:left; border-bottom:1px solid var(--card); }
-  th { color:var(--muted); font-weight:600; }
-  tr { cursor:pointer; }
-  tr:hover { background:var(--card); }
-  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; color:#0f172a; }
+  th,td { padding:10px 8px; text-align:left; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+  tbody tr { cursor:pointer; transition:background .12s; }
+  tbody tr:hover { background:var(--card2); }
+  tbody tr.selected { background:var(--card2); box-shadow:inset 3px 0 0 var(--accent); }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px;
+    font-weight:700; color:#0b1220; letter-spacing:.3px; }
   .badge.known { background:var(--known); }
   .badge.unknown { background:var(--unknown); }
   .badge.noise { background:var(--noise); }
-  .detail { background:var(--card); border-radius:6px; padding:12px; margin-top:10px; font-size:13px; }
-  .detail h3 { margin:0 0 6px; font-size:14px; }
-  .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-  @media(max-width:760px){ .row{grid-template-columns:1fr;} }
-  pre { white-space:pre-wrap; word-break:break-word; background:#0b1220; padding:8px; border-radius:6px; font-size:12px; }
+  .row { display:grid; grid-template-columns:1.4fr 1fr; gap:18px; }
+  @media(max-width:860px){ .row{grid-template-columns:1fr;} }
+  .detail { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:14px;
+    font-size:13px; min-height:120px; }
+  .detail h3 { margin:0 0 8px; font-size:15px; }
+  .detail .kv { display:grid; grid-template-columns:120px 1fr; gap:6px 12px; margin:8px 0; }
+  .detail .kv .k { color:var(--muted); font-size:12px; }
+  .detail ul { margin:6px 0; padding-left:18px; }
+  .detail li { margin:3px 0; }
+  pre { white-space:pre-wrap; word-break:break-word; background:#070d18; padding:10px;
+    border-radius:8px; font-size:12px; border:1px solid var(--border); margin:8px 0 0; }
   .muted { color:var(--muted); }
-  .statusline { font-size:12px; color:var(--muted); }
-  ul { margin:6px 0; padding-left:18px; }
+  .cluster-card { background:var(--card); border:1px solid var(--border); border-radius:8px;
+    padding:14px; margin-bottom:12px; }
+  .cluster-card .title { font-weight:700; margin-bottom:4px; }
+  .cluster-card .meta { color:var(--muted); font-size:12px; margin-bottom:8px; }
+  .cluster-card .members { font-size:12px; margin-bottom:10px; word-break:break-word; }
+  .cluster-card .actions { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .cluster-card input[type=text] { flex:1; min-width:160px; padding:7px 10px; border-radius:6px;
+    border:1px solid var(--border); background:var(--card2); color:var(--text); font-size:13px; }
+  .cluster-card .msg { font-size:12px; margin-left:4px; }
+  .empty { color:var(--muted); font-size:13px; padding:12px; text-align:center; border:1px dashed var(--border);
+    border-radius:8px; }
+  .spinner { display:inline-block; width:12px; height:12px; border:2px solid var(--muted);
+    border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; }
+  @keyframes spin { to { transform:rotate(360deg);} }
+  .toast { position:fixed; bottom:20px; right:20px; background:var(--panel); border:1px solid var(--border);
+    padding:10px 14px; border-radius:8px; font-size:13px; opacity:0; transform:translateY(10px);
+    transition:opacity .2s,transform .2s; pointer-events:none; z-index:20; }
+  .toast.show { opacity:1; transform:translateY(0); }
+  .upload-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  #fileInput { color:var(--muted); }
+  .progress { height:3px; background:var(--border); border-radius:2px; overflow:hidden; margin-top:8px; display:none; }
+  .progress .bar { height:100%; background:var(--accent); width:0; transition:width .3s; }
 </style>
 </head>
 <body>
 <header>
   <div>
-    <h1>SecureFeds Dashboard</h1>
-    <div class="sub">Biodiversity discovery results</div>
+    <h1>SecureFeds</h1>
+    <div class="sub">Biodiversity discovery dashboard</div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="btn secondary" id="btnIngest">Ingest</button>
@@ -58,27 +108,31 @@
   <div class="cards" id="cards"></div>
   <div class="section">
     <h2>Load file</h2>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <div class="upload-row">
       <input type="file" id="fileInput" multiple>
       <button class="btn" id="btnUpload">Upload and ingest</button>
       <span class="muted" id="uploadStatus"></span>
     </div>
+    <div class="progress" id="progress"><div class="bar" id="progressBar"></div></div>
   </div>
   <div class="row">
     <div class="section">
-      <h2>Observations</h2>
-      <table>
-        <thead><tr><th>File</th><th>Source</th><th>Status</th><th>Label</th><th>Confidence</th><th>Cluster</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
+      <h2>Observations <span class="count" id="obsCount"></span></h2>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>File</th><th>Source</th><th>Status</th><th>Label</th><th>Confidence</th><th>Cluster</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="rowsEmpty" style="display:none">No observations yet. Ingest data to begin.</div>
     </div>
     <div class="section">
       <h2>Detail</h2>
-      <div id="detail" class="muted">Select an observation.</div>
+      <div id="detail" class="detail muted">Select an observation.</div>
     </div>
   </div>
   <div class="section">
-    <h2>Clusters</h2>
+    <h2>Clusters <span class="count" id="clusterCount"></span></h2>
     <div id="clusters"></div>
   </div>
   <div class="section">
@@ -86,12 +140,15 @@
     <div id="eval"></div>
   </div>
 </main>
+<div class="toast" id="toast"></div>
 <script>
 const $ = id => document.getElementById(id);
-const setStatus = t => $('status').textContent = t;
-async function api(path, opts){ const r = await fetch(path, opts); if(!r.ok){ throw new Error(path+' '+r.status); } return r.json(); }
+const setStatus = t => { $('status').textContent = t; };
+let toastTimer = null;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
+async function api(path, opts){ const r = await fetch(path, opts); if(!r.ok){ let m=path+' '+r.status; try{const j=await r.json(); if(j.detail) m=j.detail;}catch(e){} throw new Error(m); } return r.json(); }
 
-let state = { analysis:[], clusters:[], reviews:[], evalSummary:null, observations:[] };
+let state = { analysis:[], clusters:[], reviews:[], evalSummary:null, observations:[], selected:null };
 
 function renderCards(){
   const a = state.analysis;
@@ -100,82 +157,105 @@ function renderCards(){
   const unknown = a.filter(x=>x.status==='unknown').length;
   const noise = a.filter(x=>x.status==='noise').length;
   const fallback = a.filter(x=>x.fallback_used).length;
-  $('cards').innerHTML = [
-    ['Total', total], ['Known', known], ['Unknown', unknown], ['Noise', noise],
-    ['Fallback', fallback], ['Clusters', state.clusters.length],
-  ].map(([l,n])=>`<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
+  const items = [
+    ['Total', total, ''], ['Known', known, 'accent'], ['Unknown', unknown, ''],
+    ['Noise', noise, ''], ['Fallback', fallback, ''], ['Clusters', state.clusters.length, ''],
+  ];
+  $('cards').innerHTML = items.map(([l,n,cls])=>
+    `<div class="card ${cls}"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
 }
 
 function renderRows(){
-  $('rows').innerHTML = state.analysis.map(r=>{
+  const tb = $('rows');
+  if (!state.analysis.length){ tb.innerHTML=''; $('rowsEmpty').style.display='block'; $('obsCount').textContent=''; return; }
+  $('rowsEmpty').style.display='none';
+  $('obsCount').textContent = `(${state.analysis.length})`;
+  tb.innerHTML = state.analysis.map(r=>{
     const name = r.path.split('/').pop();
-    return `<tr data-id="${r.observation_id}">
-      <td>${name}</td><td>${r.source_type}</td>
+    const label = r.fused_label||r.suggested_label||'-';
+    const sel = state.selected===r.observation_id ? 'selected' : '';
+    return `<tr class="${sel}" data-id="${r.observation_id}">
+      <td title="${r.path}">${name}</td>
+      <td>${r.source_type}</td>
       <td><span class="badge ${r.status}">${r.status}</span></td>
-      <td>${r.fused_label||r.suggested_label||'-'}</td>
+      <td>${label}</td>
       <td>${(r.fused_confidence||0).toFixed(3)}</td>
       <td>${r.cluster_id||'-'}</td>
     </tr>`;
   }).join('');
-  $('rows').querySelectorAll('tr').forEach(tr=>{
-    tr.onclick = ()=> showDetail(tr.dataset.id);
+  tb.querySelectorAll('tr').forEach(tr=>{
+    tr.onclick = ()=> { state.selected=tr.dataset.id; renderRows(); showDetail(tr.dataset.id); };
   });
 }
 
 async function showDetail(id){
   const el = $('detail');
-  el.textContent = 'Loading...';
+  el.innerHTML = '<span class="spinner"></span> Loading...';
   try {
     const exp = await api('/analysis/'+id+'/explanation');
     const r = state.analysis.find(x=>x.observation_id===id);
-    let html = '';
-    html += `<h3>${id}</h3>`;
+    let html = `<h3>${id.split('/').pop()}</h3>`;
     html += `<p>${exp.explanation}</p>`;
-    html += `<div><b>Signals:</b> confidence ${exp.signals.model_confidence}, entropy ${exp.signals.entropy}, novelty ${exp.signals.novelty_score}, fused ${exp.signals.fused_confidence} (${exp.signals.fusion_mode})</div>`;
+    html += `<div class="kv">
+      <div class="k">Model confidence</div><div>${exp.signals.model_confidence}</div>
+      <div class="k">Entropy</div><div>${exp.signals.entropy}</div>
+      <div class="k">Novelty score</div><div>${exp.signals.novelty_score}</div>
+      <div class="k">Reference sim.</div><div>${exp.signals.reference_similarity ?? '-'}</div>
+      <div class="k">Fused confidence</div><div>${exp.signals.fused_confidence} (${exp.signals.fusion_mode})</div>
+      <div class="k">Fallback used</div><div>${exp.signals.fallback_used}</div>
+    </div>`;
     if (exp.reasons && exp.reasons.length) {
-      html += `<div><b>Reasons:</b><ul>${exp.reasons.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+      html += `<div><b>Reasons</b><ul>${exp.reasons.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+    }
+    if (exp.fusion_reasons && exp.fusion_reasons.length) {
+      html += `<div><b>Fusion reasons</b><ul>${exp.fusion_reasons.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
     }
     if (exp.evidence && exp.evidence.length) {
-      html += `<div><b>Evidence:</b><ul>${exp.evidence.map(e=>`<li>[${e.source}/${e.kind}] ${e.label||''} score=${e.score} - ${e.detail}</li>`).join('')}</ul></div>`;
+      html += `<div><b>Evidence</b><ul>${exp.evidence.map(e=>`<li>[${e.source}/${e.kind}] ${e.label||''} score=${e.score} w=${e.weight} - ${e.detail}</li>`).join('')}</ul></div>`;
     }
     if (exp.cluster) {
       html += `<div><b>Cluster:</b> ${exp.cluster.id} (size ${exp.cluster.size}, coherence ${exp.cluster.coherence})</div>`;
     }
     if (exp.adaption_review) {
       const rv = exp.adaption_review;
-      html += `<div><b>Adaption:</b> ${rv.verdict||rv.error} ${rv.agrees===true?'(agrees)':rv.agrees===false?'(disagrees)':''} - ${rv.reason||''}</div>`;
+      const tag = rv.agrees===true ? 'agrees' : rv.agrees===false ? 'DISAGREES' : '';
+      html += `<div><b>Adaption:</b> ${rv.verdict||rv.error||'-'} ${tag} - ${rv.reason||''}</div>`;
     }
     if (r && r.noise && Object.keys(r.noise).length) {
       html += `<pre>${JSON.stringify(r.noise,null,2)}</pre>`;
     }
     el.innerHTML = html;
-  } catch(e){ el.textContent = 'Error: '+e.message; }
+    el.classList.remove('muted');
+  } catch(e){ el.innerHTML = 'Error: '+e.message; }
 }
 
 function renderClusters(){
   const c = $('clusters');
-  if (!state.clusters.length){ c.innerHTML = '<span class="muted">No clusters.</span>'; return; }
+  $('clusterCount').textContent = state.clusters.length ? `(${state.clusters.length})` : '';
+  if (!state.clusters.length){ c.innerHTML = '<div class="empty">No clusters. Run analysis to group unknown observations.</div>'; return; }
   c.innerHTML = state.clusters.map(cl=>`
-    <div class="detail">
-      <b>${cl.id}</b> (${cl.source_type}, size ${cl.size}, coherence ${cl.coherence})<br>
-      members: ${cl.members.map(m=>m.observation_id).join(', ')}
+    <div class="cluster-card" id="cl-${cl.id}">
+      <div class="title">${cl.id}</div>
+      <div class="meta">${cl.source_type} &middot; size ${cl.size} &middot; coherence ${cl.coherence}</div>
+      <div class="members">members: ${cl.members.map(m=>m.observation_id).join(', ')}</div>
+      <div class="actions">
+        <input type="text" placeholder="species label (e.g. frog_pulses)" id="label-${cl.id}">
+        <button class="btn small" onclick="reviewCluster('${cl.id}','confirm')">Confirm</button>
+        <button class="btn small secondary" onclick="reviewCluster('${cl.id}','reject')">Reject</button>
+        <span class="msg muted" id="rev-${cl.id}"></span>
+      </div>
     </div>
   `).join('');
 }
 
 function renderEval(){
   const e = $('eval');
-  if (state.evalSummary) {
-    const s = state.evalSummary;
-    e.innerHTML = `<div>model=${s.model} total=${s.total} reviewed=${s.reviewed} agrees=${s.agrees} disagrees=${s.disagrees} errors=${s.errors}</div>`;
-  } else {
-    e.innerHTML = '<span class="muted">Not evaluated yet.</span>';
-  }
-  if (state.reviews.length) {
-    e.innerHTML += '<div class="detail"><ul>' +
-      state.reviews.map(r=>`<li>${r.observation_id}: ours? / adaption=${r.verdict||r.error} ${r.agrees===true?'agree':r.agrees===false?'DISAGREE':''} - ${r.reason||''}</li>`).join('') +
-      '</ul></div>';
-  }
+  if (!state.reviews.length){ e.innerHTML = '<div class="empty">Not evaluated yet. Click "Evaluate (Adaption)".</div>'; return; }
+  const s = state.evalSummary || {};
+  e.innerHTML = `<div style="margin-bottom:8px">model=${s.model||'-'} total=${s.total||0} reviewed=${s.reviewed||0} agrees=${s.agrees||0} disagrees=${s.disagrees||0} errors=${s.errors||0}</div>`;
+  e.innerHTML += '<div class="detail"><ul>' +
+    state.reviews.map(r=>`<li>${r.observation_id}: adaption=${r.verdict||r.error||'-'} ${r.agrees===true?'(agrees)':r.agrees===false?'(DISAGREES)':''} - ${r.reason||''}</li>`).join('') +
+    '</ul></div>';
 }
 
 async function refresh(){
@@ -187,7 +267,6 @@ async function refresh(){
     state.analysis = analysis;
     state.clusters = clusters;
     state.reviews = reviews;
-    // eval summary derived
     const total = reviews.length;
     const reviewed = reviews.filter(r=>!r.error).length;
     const agrees = reviews.filter(r=>r.agrees===true).length;
@@ -201,28 +280,51 @@ async function refresh(){
 
 async function runAction(path, label){
   setStatus(label+'...');
-  try { await api(path, {method:'POST'}); setStatus(label+' done.'); await refresh(); }
-  catch(e){ setStatus(label+' failed: '+e.message); }
+  const btns = document.querySelectorAll('.btn'); btns.forEach(b=>b.disabled=true);
+  try { await api(path, {method:'POST'}); toast(label+' done.'); await refresh(); }
+  catch(e){ toast(label+' failed: '+e.message); setStatus(label+' failed: '+e.message); }
+  finally { btns.forEach(b=>b.disabled=false); }
+}
+
+async function reviewCluster(id, decision){
+  const label = decision==='confirm' ? ($('label-'+id).value||'').trim() : null;
+  if (decision==='confirm' && !label){ $('rev-'+id).textContent='Label required.'; return; }
+  const msg = $('rev-'+id);
+  msg.textContent = 'Saving...'; msg.classList.remove('muted');
+  try {
+    await api('/clusters/'+id+'/review', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({cluster_id:id, decision, label, reviewer:'dashboard'})});
+    msg.textContent = decision==='confirm' ? 'Confirmed.' : 'Rejected.';
+    toast('Cluster '+decision+'ed.');
+    await refresh();
+  } catch(e){ msg.textContent = 'Error: '+e.message; toast('Review failed.'); }
 }
 
 $('btnRefresh').onclick = refresh;
 $('btnIngest').onclick = ()=>runAction('/ingest','Ingest');
 $('btnAnalyze').onclick = ()=>runAction('/analyze','Analyze');
 $('btnEval').onclick = ()=>runAction('/evaluate/adaption','Evaluate');
+
 $('btnUpload').onclick = async ()=>{
   const input = $('fileInput');
   if (!input.files || !input.files.length){ $('uploadStatus').textContent='Choose files first.'; return; }
   const fd = new FormData();
   for (const f of input.files) fd.append('files', f);
   $('uploadStatus').textContent = 'Uploading...';
+  const prog = $('progress'), bar = $('progressBar');
+  prog.style.display='block'; bar.style.width='30%';
   try {
     const r = await fetch('/ingest/upload', {method:'POST', body: fd});
     if(!r.ok) throw new Error(r.status);
     const data = await r.json();
+    bar.style.width='100%';
     $('uploadStatus').textContent = 'Ingested '+data.observations.length+' observations.';
+    toast('Ingested '+data.observations.length+' observations.');
     await refresh();
-  } catch(e){ $('uploadStatus').textContent = 'Upload failed: '+e.message; }
+  } catch(e){ $('uploadStatus').textContent = 'Upload failed: '+e.message; toast('Upload failed.'); }
+  finally { setTimeout(()=>{ prog.style.display='none'; bar.style.width='0'; }, 600); }
 };
+
 refresh();
 </script>
 </body>

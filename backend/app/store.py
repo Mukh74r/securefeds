@@ -10,6 +10,7 @@ from .schemas import (
     AdaptionReview,
     AnalysisResult,
     Cluster,
+    ExpertReview,
     FeatureRecord,
     Observation,
     Prediction,
@@ -78,6 +79,22 @@ class Store:
                 CREATE TABLE IF NOT EXISTS reviews (
                     observation_id TEXT PRIMARY KEY,
                     data TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS expert_reviews (
+                    cluster_id TEXT PRIMARY KEY,
+                    data TEXT NOT NULL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS expert_labels (
+                    observation_id TEXT PRIMARY KEY,
+                    species TEXT NOT NULL
                 )
                 """
             )
@@ -189,3 +206,39 @@ class Store:
         with self._connect() as conn:
             rows = conn.execute("SELECT data FROM reviews ORDER BY observation_id").fetchall()
         return [AdaptionReview.model_validate_json(r["data"]) for r in rows]
+
+    # --- Expert review loop ---
+
+    def save_expert_review(self, review: ExpertReview) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO expert_reviews (cluster_id, data) VALUES (?, ?)",
+                (review.cluster_id, review.model_dump_json()),
+            )
+
+    def list_expert_reviews(self) -> list[ExpertReview]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT data FROM expert_reviews ORDER BY cluster_id").fetchall()
+        return [ExpertReview.model_validate_json(r["data"]) for r in rows]
+
+    def get_expert_review(self, cluster_id: str) -> ExpertReview | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT data FROM expert_reviews WHERE cluster_id = ?", (cluster_id,)).fetchone()
+        return ExpertReview.model_validate_json(row["data"]) if row else None
+
+    def save_expert_label(self, observation_id: str, species: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO expert_labels (observation_id, species) VALUES (?, ?)",
+                (observation_id, species),
+            )
+
+    def list_expert_labels(self) -> dict[str, str]:
+        with self._connect() as conn:
+            rows = conn.execute("SELECT observation_id, species FROM expert_labels").fetchall()
+        return {r["observation_id"]: r["species"] for r in rows}
+
+    def get_expert_label(self, observation_id: str) -> str | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT species FROM expert_labels WHERE observation_id = ?", (observation_id,)).fetchone()
+        return row["species"] if row else None

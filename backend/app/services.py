@@ -24,6 +24,7 @@ from .schemas import (
     Explanation,
     Cluster,
     ClusterMember,
+    ExpertReview,
     EvaluationSummary,
     FeatureRecord,
     IngestResult,
@@ -102,6 +103,10 @@ def analyze() -> AnalysisSummary:
     store = get_store()
     observations = store.list_observations()
     obs_by_id = {o.id: o for o in observations}
+    expert_labels = store.list_expert_labels()
+
+    def _effective_species(obs: Observation) -> str | None:
+        return expert_labels.get(obs.id) or obs.meta.species
 
     features: dict[str, FeatureRecord | None] = {}
     content_notes: dict[str, str] = {}
@@ -116,7 +121,7 @@ def analyze() -> AnalysisSummary:
     references: dict[str, list[Reference]] = {"audio": [], "image": []}
     context: list[ContextExample] = []
     for obs in observations:
-        species = obs.meta.species
+        species = _effective_species(obs)
         if not species:
             continue
         context.append(
@@ -231,6 +236,42 @@ def analyze() -> AnalysisSummary:
         clusters=clusters,
         results=results,
     )
+
+
+# --- Expert review loop: confirm/reject unknown clusters ---
+
+
+def review_cluster(cluster_id: str, decision: str, label: str | None = None,
+                  reviewer: str | None = None) -> ExpertReview:
+    """Record an expert decision on a cluster.
+
+    On ``confirm`` with a label, every member observation is saved as a new
+    known example with that species, so the next analysis run treats them as
+    references.
+    """
+    store = get_store()
+    cluster = next((c for c in store.list_clusters() if c.id == cluster_id), None)
+    if cluster is None:
+        raise KeyError(cluster_id)
+    if decision not in ("confirm", "reject"):
+        raise ValueError("decision must be 'confirm' or 'reject'")
+    if decision == "confirm" and not label:
+        raise ValueError("a label is required when confirming a cluster")
+    review = ExpertReview(cluster_id=cluster_id, decision=decision, label=label,
+                         reviewer=reviewer)
+    store.save_expert_review(review)
+    if decision == "confirm" and label:
+        for member in cluster.members:
+            store.save_expert_label(member.observation_id, label)
+    return review
+
+
+def list_expert_reviews() -> list[ExpertReview]:
+    return get_store().list_expert_reviews()
+
+
+def list_expert_labels() -> dict[str, str]:
+    return get_store().list_expert_labels()
 
 
 # --- Step 3: independent review with an Adaption-hosted model ---

@@ -88,6 +88,16 @@ Biodiversity discovery platform for OOTY HACKS 2026, Mission 02.
   - Buttons run ingestion, analysis and Adaption review without leaving the page.
   - No build step; vanilla HTML, CSS and JavaScript.
 
+## Step 5 (done)
+
+- **Expert review loop** (`backend/app/services.py`, `/clusters/{id}/review`)
+  - A reviewer confirms or rejects each unknown cluster.
+  - On confirm, a species label is saved for every member observation as a
+    new known example. The next `POST /analyze` run uses them as references,
+    so confirmed clusters become known species.
+  - Reviews and labels persist in SQLite (`expert_reviews`, `expert_labels`).
+  - The dashboard gains confirm/reject controls on each cluster.
+
 ## Run
 
 ```bash
@@ -118,6 +128,9 @@ First run downloads the two models from Hugging Face (about 400 MB).
 | GET | `/analysis/{id}` | Analysis result, reasons and noise metrics for one observation |
 | GET | `/analysis/{id}/explanation` | Plain-language explanation and full signal breakdown for one observation |
 | GET | `/clusters` | Groups of unknown observations |
+| POST | `/clusters/{id}/review` | Expert confirms or rejects an unknown cluster; on confirm, saves the label as a new known example |
+| GET | `/expert-reviews` | Saved expert reviews |
+| GET | `/expert-labels` | Expert-provided species labels keyed by observation id |
 | POST | `/evaluate/adaption` | Send every fused result to the Adaption reviewer, return the agreement summary |
 | GET | `/evaluations` | Saved Adaption reviews |
 | GET | `/` | Simple results dashboard |
@@ -147,9 +160,25 @@ First run downloads the two models from Hugging Face (about 400 MB).
 - `SECUREFEDS_FUSION_MIN_CONFIDENCE` — fused confidence needed for `known` (default 0.55)
 - `SECUREFEDS_FUSION_FALLBACK_SCALE` — confidence factor when one modality is missing (default 0.6)
 - `SECUREFEDS_FUSION_CONFLICT_PENALTY` — factor when the metadata label conflicts with content (default 0.5)
+- `SECUREFEDS_AUDIO_TEMPERATURE` / `SECUREFEDS_IMAGE_TEMPERATURE` — softmax temperature for confidence calibration (default 1.0; raise it to soften overconfident scores)
 
 Threshold defaults fit the current AST / ViT embeddings on the sample data.
 Re-tune them when you add field recordings or swap the models.
+
+## Calibration
+
+Confidence scores are plain softmax and the thresholds fit the sample data.
+To calibrate on real field data:
+
+```bash
+.venv/bin/python scripts/calibrate.py --directory data/field
+```
+
+The folder must follow the sample layout (audio/images plus `metadata.csv`
+with a `species` column). The script holds out a fraction of the species as
+"unknown", fits open-set and fusion thresholds to maximise F1, and writes
+`data/calibration.json` plus the recommended `SECUREFEDS_*` env vars.
+Apply those values in `.env` and re-run ingestion and analysis.
 
 ## Notes for the next step
 

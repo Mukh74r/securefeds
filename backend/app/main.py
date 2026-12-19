@@ -14,6 +14,7 @@ from .config import settings
 from .schemas import (
     AdaptionReview,
     AnalysisResult,
+    ExpertReview,
     Explanation,
     AnalysisSummary,
     Cluster,
@@ -121,6 +122,26 @@ def explain_observation(obs_id: str) -> Explanation:
 @app.get("/clusters", response_model=list[Cluster])
 def clusters() -> list[Cluster]:
     return services.get_store().list_clusters()
+
+
+@app.post("/clusters/{cluster_id}/review", response_model=ExpertReview)
+def review_cluster(cluster_id: str, review: ExpertReview) -> ExpertReview:
+    try:
+        return services.review_cluster(cluster_id, review.decision, review.label, review.reviewer)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=f"unknown cluster: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/expert-reviews", response_model=list[ExpertReview])
+def expert_reviews() -> list[ExpertReview]:
+    return services.list_expert_reviews()
+
+
+@app.get("/expert-labels")
+def expert_labels() -> dict:
+    return services.list_expert_labels()
 
 
 @app.post("/evaluate/adaption", response_model=EvaluationSummary)

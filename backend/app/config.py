@@ -29,6 +29,10 @@ class Settings:
     audio_model: str = os.getenv("SECUREFEDS_AUDIO_MODEL", "MIT/ast-finetuned-audioset-10-10-0.4593")
     image_model: str = os.getenv("SECUREFEDS_IMAGE_MODEL", "google/vit-base-patch16-224")
     device: str = os.getenv("SECUREFEDS_DEVICE", "auto")
+    # Confidence calibration: divide logits by this temperature before softmax.
+    # 1.0 means no change. Fit on labelled field data.
+    audio_temperature: float = float(os.getenv("SECUREFEDS_AUDIO_TEMPERATURE", "1.0"))
+    image_temperature: float = float(os.getenv("SECUREFEDS_IMAGE_TEMPERATURE", "1.0"))
     top_k: int = int(os.getenv("SECUREFEDS_TOP_K", "5"))
     audio_sample_rate: int = 16000
     max_audio_seconds: float = 10.0

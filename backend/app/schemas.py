@@ -165,6 +165,16 @@ class ClusterMember(BaseModel):
     confidence: float
 
 
+class ExpertReview(BaseModel):
+    """A reviewer's decision on an unknown cluster."""
+
+    cluster_id: str
+    decision: Literal["confirm", "reject"]
+    label: str | None = None
+    reviewer: str | None = None
+    reviewed_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+
+
 class Cluster(BaseModel):
     """A group of unknown observations that look or sound alike."""
 
