@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 
 from . import services
 from .config import settings
+from .integrations.adaption_monitor import router as adaption_monitor_router
 from .schemas import (
     AdaptionReview,
     AnalysisResult,
@@ -32,6 +33,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(adaption_monitor_router)
 
 
 @app.get("/health")
