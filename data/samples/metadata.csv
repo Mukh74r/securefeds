@@ -1,0 +1,15 @@
+Filename,Species,Site,Lat,Lon,Habitat,Date
+bird_chirp_01.wav,  Asian Koel ,Site A,11.41,76.69,forest,2026-03-10T06:15:00
+bird_chirp_02.wav,asian koel,Site A,11.42,76.7,forest,2026-03-10T06:40:00
+frog_pulses_01.wav,unknown,Site B,11.4,76.72,wetland,2026-03-11T21:05:00
+wind_noise_01.wav,,Site A,NA,,forest,2026-03-10T07:00:00
+frame_01.jpg,Indian Peafowl,Site A,11.41,76.69,forest,2026-03-10T07:30:00
+frame_02.jpg,Bulbul,Site B,11.4,76.72,wetland,2026-03-11T08:00:00
+frog_pulses_02.wav,unknown,Site B,11.4,76.72,wetland,2026-03-11T21:20:00
+frog_pulses_03.wav,unknown,Site B,11.4,76.72,wetland,2026-03-11T21:35:00
+insect_buzz_01.wav,unknown,Site A,11.41,76.69,forest,2026-03-10T10:00:00
+insect_buzz_02.wav,unknown,Site A,11.41,76.69,forest,2026-03-10T10:15:00
+frame_05.jpg,unknown,Site A,11.41,76.69,forest,2026-03-10T07:45:00
+frame_03_dark.jpg,,Site A,11.41,76.69,forest,2026-03-10T03:00:00
+frame_04_blurry.jpg,,Site B,11.4,76.72,wetland,2026-03-11T08:05:00
+bird_chirp_04_quiet.wav,Asian Koel,Site A,11.41,76.69,forest,2026-03-10T06:55:00
