@@ -35,8 +35,16 @@ def _ffmpeg_decode(path: Path, sample_rate: int) -> np.ndarray:
 
 def probe_audio(path: Path) -> dict:
     """Return duration and sample rate, or raise if the file cannot be read."""
-    info = sf.info(str(path))
-    return {"duration_s": round(info.frames / info.samplerate, 3), "sample_rate": info.samplerate, "channels": info.channels}
+    try:
+        info = sf.info(str(path))
+        return {"duration_s": round(info.frames / info.samplerate, 3), "sample_rate": info.samplerate, "channels": info.channels}
+    except Exception:  # noqa: BLE001 - fall back to ffmpeg for m4a/aac/etc.
+        cmd = ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(path)]
+        proc = subprocess.run(cmd, capture_output=True, check=False, timeout=60)
+        if proc.returncode != 0:
+            raise RuntimeError(proc.stderr.decode("utf-8", "replace").strip() or "ffprobe failed")
+        duration = float(proc.stdout.decode("utf-8", "replace").strip() or 0)
+        return {"duration_s": round(duration, 3), "sample_rate": 16000, "channels": 1}
 
 
 def load_audio(path: Path, sample_rate: int = 16000, max_seconds: float | None = None) -> np.ndarray:

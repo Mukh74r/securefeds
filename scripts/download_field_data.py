@@ -69,17 +69,19 @@ def fetch_sounds(species: str, count: int) -> int:
         if not sound_url:
             continue
         obs_id = obs.get("id", saved)
-        dest = out_dir / f"inat_{obs_id}.mp3"
+        suffix = Path(sound_url.split("?")[0]).suffix or ".m4a"
+        dest = out_dir / f"inat_{obs_id}{suffix}"
         if download(sound_url, dest):
             saved += 1
             sidecar = out_dir / f"inat_{obs_id}.json"
             sidecar.write_text(json.dumps({
+                "file_name": dest.name,
                 "species": species,
                 "site": obs.get("place_guess"),
                 "recorded_at": obs.get("observed_on"),
                 "latitude": obs.get("geojson", {}).get("coordinates", [None, None])[1],
                 "longitude": obs.get("geojson", {}).get("coordinates", [None, None])[0],
-            }, indent=2), encoding="utf-8")
+            }), encoding="utf-8")
         time.sleep(0.5)
     return saved
 
@@ -114,6 +116,15 @@ def fetch_inat(species: str, count: int) -> int:
         dest = out_dir / f"inat_{obs_id}.jpg"
         if download(photo_url, dest):
             saved += 1
+            sidecar = out_dir / f"inat_{obs_id}.json"
+            sidecar.write_text(json.dumps({
+                "file_name": dest.name,
+                "species": species,
+                "site": obs.get("place_guess"),
+                "recorded_at": obs.get("observed_on"),
+                "latitude": obs.get("geojson", {}).get("coordinates", [None, None])[1],
+                "longitude": obs.get("geojson", {}).get("coordinates", [None, None])[0],
+            }), encoding="utf-8")
         time.sleep(0.5)
     return saved
 
