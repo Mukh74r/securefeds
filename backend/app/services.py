@@ -274,6 +274,18 @@ def list_expert_labels() -> dict[str, str]:
     return get_store().list_expert_labels()
 
 
+def save_last_upload(ids: list[str]) -> None:
+    get_store().save_last_upload(ids)
+
+
+def get_last_upload() -> list[str] | None:
+    return get_store().get_last_upload()
+
+
+def clear_last_upload() -> None:
+    get_store().clear_last_upload()
+
+
 # --- Step 3: independent review with an Adaption-hosted model ---
 
 

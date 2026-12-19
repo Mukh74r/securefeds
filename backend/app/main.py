@@ -58,7 +58,9 @@ async def ingest_upload(files: list[UploadFile] = File(...)) -> IngestResult:
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(await upload.read())
     try:
-        return services.ingest(run_dir)
+        result = services.ingest(run_dir)
+        services.save_last_upload([o.id for o in result.observations])
+        return result
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
@@ -142,6 +144,18 @@ def expert_reviews() -> list[ExpertReview]:
 @app.get("/expert-labels")
 def expert_labels() -> dict:
     return services.list_expert_labels()
+
+
+@app.get("/last-upload")
+def last_upload() -> dict:
+    ids = services.get_last_upload()
+    return {"ids": ids or []}
+
+
+@app.delete("/last-upload")
+def clear_last_upload() -> dict:
+    services.clear_last_upload()
+    return {"ok": True}
 
 
 @app.post("/evaluate/adaption", response_model=EvaluationSummary)

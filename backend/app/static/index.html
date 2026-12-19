@@ -105,6 +105,7 @@
 </header>
 <main>
   <div class="statusline" id="status">Ready.</div>
+  <div class="statusline" id="uploadBanner" style="display:none"></div>
   <div class="cards" id="cards"></div>
   <div class="section">
     <h2>Load file</h2>
@@ -148,10 +149,11 @@ let toastTimer = null;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
 async function api(path, opts){ const r = await fetch(path, opts); if(!r.ok){ let m=path+' '+r.status; try{const j=await r.json(); if(j.detail) m=j.detail;}catch(e){} throw new Error(m); } return r.json(); }
 
-let state = { analysis:[], clusters:[], reviews:[], evalSummary:null, observations:[], selected:null };
+let state = { analysis:[], clusters:[], reviews:[], evalSummary:null, observations:[], selected:null, viewIds:null };
+function filteredAnalysis(){ return state.viewIds ? state.analysis.filter(r=>state.viewIds.includes(r.observation_id)) : state.analysis; }
 
 function renderCards(){
-  const a = state.analysis;
+  const a = filteredAnalysis();
   const total = a.length;
   const known = a.filter(x=>x.status==='known').length;
   const unknown = a.filter(x=>x.status==='unknown').length;
@@ -167,10 +169,11 @@ function renderCards(){
 
 function renderRows(){
   const tb = $('rows');
-  if (!state.analysis.length){ tb.innerHTML=''; $('rowsEmpty').style.display='block'; $('obsCount').textContent=''; return; }
+  const data = filteredAnalysis();
+  if (!data.length){ tb.innerHTML=''; $('rowsEmpty').style.display='block'; $('obsCount').textContent=''; return; }
   $('rowsEmpty').style.display='none';
-  $('obsCount').textContent = `(${state.analysis.length})`;
-  tb.innerHTML = state.analysis.map(r=>{
+  $('obsCount').textContent = `(${data.length})`;
+  tb.innerHTML = data.map(r=>{
     const name = r.path.split('/').pop();
     const label = r.fused_label||r.suggested_label||'-';
     const sel = state.selected===r.observation_id ? 'selected' : '';
@@ -261,12 +264,20 @@ function renderEval(){
 async function refresh(){
   setStatus('Loading...');
   try {
-    const [analysis, clusters, reviews] = await Promise.all([
-      api('/analysis'), api('/clusters'), api('/evaluations').catch(()=>[])
+    const [analysis, clusters, reviews, lu] = await Promise.all([
+      api('/analysis'), api('/clusters'), api('/evaluations').catch(()=>[]), api('/last-upload').catch(()=>({ids:[]}))
     ]);
     state.analysis = analysis;
     state.clusters = clusters;
     state.reviews = reviews;
+    state.viewIds = (lu.ids && lu.ids.length) ? lu.ids : null;
+    const banner = $('uploadBanner');
+    if (state.viewIds) {
+      banner.style.display = 'block';
+      banner.innerHTML = `Showing ${state.viewIds.length} uploaded file(s). <button class="btn small secondary" onclick="showAll()">Show all</button>`;
+    } else {
+      banner.style.display = 'none';
+    }
     const total = reviews.length;
     const reviewed = reviews.filter(r=>!r.error).length;
     const agrees = reviews.filter(r=>r.agrees===true).length;
@@ -318,13 +329,18 @@ $('btnUpload').onclick = async ()=>{
     if(!r.ok) throw new Error(r.status);
     const data = await r.json();
     bar.style.width='100%';
-    $('uploadStatus').textContent = 'Ingested '+data.observations.length+' observations.';
-    toast('Ingested '+data.observations.length+' observations.');
+    $('uploadStatus').textContent = 'Ingested '+data.observations.length+' observations. Analyzing...';
+    try { await api('/analyze', {method:'POST'}); } catch(e){}
+    toast('Ingested and analyzed '+data.observations.length+' file(s).');
     await refresh();
   } catch(e){ $('uploadStatus').textContent = 'Upload failed: '+e.message; toast('Upload failed.'); }
   finally { setTimeout(()=>{ prog.style.display='none'; bar.style.width='0'; }, 600); }
 };
 
+async function showAll(){
+  try { await api('/last-upload', {method:'DELETE'}); toast('Showing all observations.'); await refresh(); }
+  catch(e){ toast('Failed: '+e.message); }
+}
 refresh();
 </script>
 </body>

@@ -207,6 +207,26 @@ class Store:
             rows = conn.execute("SELECT data FROM reviews ORDER BY observation_id").fetchall()
         return [AdaptionReview.model_validate_json(r["data"]) for r in rows]
 
+    # --- Last upload tracking (for isolated view) ---
+
+    def save_last_upload(self, ids: list[str]) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO meta (key, data) VALUES ('last_upload', ?)",
+                (__import__("json").dumps(ids),),
+            )
+
+    def get_last_upload(self) -> list[str] | None:
+        with self._connect() as conn:
+            row = conn.execute("SELECT data FROM meta WHERE key = 'last_upload'").fetchone()
+        if not row:
+            return None
+        return __import__("json").loads(row["data"])
+
+    def clear_last_upload(self) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM meta WHERE key = 'last_upload'")
+
     # --- Expert review loop ---
 
     def save_expert_review(self, review: ExpertReview) -> None:
