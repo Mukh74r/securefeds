@@ -51,7 +51,7 @@ class Settings:
     cluster_distance_image: float = float(os.getenv("SECUREFEDS_CLUSTER_DISTANCE_IMAGE", "0.40"))
     cluster_min_size: int = int(os.getenv("SECUREFEDS_CLUSTER_MIN_SIZE", "2"))
     noise_min_rms: float = float(os.getenv("SECUREFEDS_NOISE_MIN_RMS", "0.005"))
-    noise_max_flatness: float = float(os.getenv("SECUREFEDS_NOISE_MAX_FLATNESS", "0.03"))
+    noise_max_flatness: float = float(os.getenv("SECUREFEDS_NOISE_MAX_FLATNESS", "0.2"))
     noise_max_clipping: float = float(os.getenv("SECUREFEDS_NOISE_MAX_CLIPPING", "0.05"))
     image_min_brightness: float = float(os.getenv("SECUREFEDS_IMAGE_MIN_BRIGHTNESS", "10"))
     image_max_brightness: float = float(os.getenv("SECUREFEDS_IMAGE_MAX_BRIGHTNESS", "245"))
