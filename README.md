@@ -97,6 +97,10 @@ Fits open-set and fusion thresholds on held-out species and prints the
 
 ## Adaption AI integration
 
+Adaption AI is a mandatory part of this project's evaluation. You can create
+an account and get an API key through the referral link:
+https://adaptionlabs.ai/app/auth/referral?ref=
+
 - Reviewer: `POST /evaluate/adaption` sends every fused result to the
   Adaption-hosted model and returns an agreement summary.
 - Export: `GET /export/labels` returns expert-validated labels.

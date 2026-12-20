@@ -102,11 +102,27 @@ def main() -> int:
         print(f"Dataset upload failed: {exc}")
         return 1
 
+    # Wait for the dataset to finish processing before training.
+    if dataset_id:
+        for _ in range(120):
+            try:
+                status = client.datasets.get_status(dataset_id)
+                state = getattr(status, "status", None)
+                print(f"Dataset status: {state}")
+                if state in ("succeeded", "ready", "completed"):
+                    break
+                if state in ("failed", "error"):
+                    print("Dataset processing failed; stopping.")
+                    return 1
+            except Exception as exc:  # noqa: BLE001
+                print(f"Status check failed: {exc}")
+            time.sleep(2)
+
     if not dataset_id:
         print("Could not read dataset id from upload response; stopping.")
         return 1
 
-    model = args.model or os.getenv("ADAPTION_MODEL") or os.getenv("SECUREFEDS_ADAPTION_MODEL", "gemma-4-31b-it")
+    model = args.model or os.getenv("ADAPTION_MODEL") or os.getenv("SECUREFEDS_ADAPTION_MODEL", "google/gemma-4-31B-it")
     print(f"Starting AutoScientist run with model {model}...")
     try:
         run = client.autoscientist.create(
