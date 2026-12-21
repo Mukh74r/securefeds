@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -322,6 +323,11 @@ def clear_last_upload() -> None:
     get_store().clear_last_upload()
 
 
+def clear_results() -> None:
+    """Clear all saved observations, analysis, clusters, reviews and labels."""
+    get_store().clear_all()
+
+
 # --- Step 3: independent review with an Adaption-hosted model ---
 
 
@@ -337,6 +343,23 @@ def evaluate_with_adaption() -> EvaluationSummary:
     workers = max(1, min(settings.adaption_workers, len(results)))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         reviews: list[AdaptionReview] = list(pool.map(lambda r: adaption.review_result(r, client), results))
+    # Retry temporary failures (rate limit 429, timeout) with backoff.
+    by_id = {r.observation_id: r for r in results}
+    retryable = ("429", "rate limit", "rate_limit", "timeout", "timed out")
+    for wait_s in (8, 20):
+        failed = [
+            r.observation_id for r in reviews
+            if r.error and any(token in r.error.lower() for token in retryable)
+        ]
+        if not failed:
+            break
+        time.sleep(wait_s)
+        with ThreadPoolExecutor(max_workers=min(workers, len(failed))) as pool:
+            again = list(pool.map(
+                lambda obs_id: adaption.review_result(by_id[obs_id], client), failed
+            ))
+        replacements = {r.observation_id: r for r in again}
+        reviews = [replacements.get(r.observation_id, r) for r in reviews]
     store.save_reviews(reviews)
     return _summarize_reviews(reviews)
 

@@ -49,7 +49,7 @@ def make_client():
     return Adaption(
         api_key=settings.adaption_api_key,
         timeout=settings.adaption_timeout,
-        max_retries=1,
+        max_retries=2,
     )
 
 

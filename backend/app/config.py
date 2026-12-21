@@ -75,9 +75,20 @@ class Settings:
     def uploads_dir(self) -> Path:
         return self.data_dir / "uploads"
 
+    # Bonus Mission 02: Ghost Population sampling-bias correction
+    ghost_draws: int = int(os.getenv("SECUREFEDS_GHOST_DRAWS", "80"))
+
     @property
     def db_path(self) -> Path:
         return self.data_dir / "securefeds.db"
+
+    @property
+    def ghost_dir(self) -> Path:
+        return self.data_dir / "ghost_population"
+
+    @property
+    def ghost_outputs_dir(self) -> Path:
+        return self.ghost_dir / "outputs"
 
 
 settings = Settings()

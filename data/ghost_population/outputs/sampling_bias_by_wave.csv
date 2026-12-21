@@ -1,0 +1,5 @@
+wave,surveys,active_minutes_total,active_minutes_mean,firmware_f2_share,noise_index_mean,raw_detections,detections_per_100_active_minutes,naive_site_species_presence_rate,corrected_occupancy_all,corrected_occupancy_blind
+W0,1440,152839.0,107.3,0.0,0.331,2304,1.507,0.6767,0.5317,0.5558
+W1,1440,154351.0,108.2,0.0,0.346,2051,1.329,0.6742,0.5317,0.5536
+W2,1440,106739.0,74.8,0.556,0.405,2044,1.915,0.7108,0.485,0.4946
+W3,1440,105404.0,74.0,0.556,0.408,1741,1.652,0.6592,0.4651,0.4712

@@ -23,6 +23,10 @@ missing-modality fallback, and uses Adaption AI as an independent reviewer.
   known example for the next run.
 - Plain-language explanations for every result.
 - Self-contained dashboard with upload, filter, review and Adaption evaluation.
+- Dashboard detail view shows camera-trap images, audio players and spectrograms.
+- Biodiversity and ecology panel: status by modality, top species labels, top
+  sites, and a ranked list of unusual unknowns for investigation.
+- Adaption evaluation retries temporary rate-limit errors with backoff.
 - Export labels to Adaption AI and run AutoScientist training.
 - Monitor training runs from the CLI or the API.
 - Download starter field data from iNaturalist.
@@ -78,6 +82,29 @@ Open http://127.0.0.1:8000 for the dashboard.
 
 Set `ADAPTION_API_KEY` in `.env` to enable the Adaption reviewer.
 
+## Bonus mission: The Ghost Population
+
+The dashboard has a **Ghost Population** section. It shows corrected occupancy,
+validation scores, regional priorities, top local losses, misleading declines
+and the field verification plan.
+
+Run the whole analysis offline (no network needed):
+
+```bash
+.venv/bin/python scripts/ghost_population.py
+```
+
+Or start the server and open http://127.0.0.1:8000, then click
+**Ghost Population** or **Run analysis**. The first run takes about a minute.
+
+Outputs land in `data/ghost_population/outputs/`: probability table, trends,
+regional summary, sampling bias by wave, field plan, `summary.json` and
+`ghost_report.md`.
+
+API endpoints: `GET /ghost/overview`, `GET /ghost/probabilities`,
+`GET /ghost/trends`, `GET /ghost/regional`, `GET /ghost/field-plan`,
+`GET /ghost/report`, `POST /ghost/analyze`.
+
 ## Download field data
 
 ```bash
@@ -114,7 +141,7 @@ https://adaptionlabs.ai/app/auth/referral?ref=
 See the full table in the code. Main groups:
 
 - Ingest: `/ingest`, `/ingest/upload`, `/observations`, `/quality-report`
-- Predict: `/observations/{id}/predict`, `/predict/audio`, `/predict/image`
+- Predict and preview: `/observations/{id}/predict`, `/predict/audio`, `/predict/image`, `/observations/{id}/file`, `/observations/{id}/spectrogram`
 - Analyze: `/analyze`, `/analysis`, `/analysis/{id}`, `/analysis/{id}/explanation`
 - Clusters: `/clusters`, `/clusters/{id}/review`, `/expert-reviews`, `/expert-labels`
 - Adaption: `/evaluate/adaption`, `/evaluations`, `/export/labels`, `/api/adaption/run/{run_id}/status`

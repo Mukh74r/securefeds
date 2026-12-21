@@ -7,9 +7,10 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 
-from . import services
+from . import media, services
+from .ghost import service as ghost_service
 from .config import settings
 from .integrations.adaption_monitor import router as adaption_monitor_router
 from .schemas import (
@@ -96,6 +97,32 @@ def get_prediction(obs_id: str) -> Prediction:
     return prediction
 
 
+@app.get("/observations/{obs_id}/file")
+def observation_file(obs_id: str) -> FileResponse:
+    """Serve the stored audio or image file for the dashboard preview."""
+    obs = services.get_store().get_observation(obs_id)
+    if obs is None:
+        raise HTTPException(status_code=404, detail=f"unknown observation: {obs_id}")
+    try:
+        return FileResponse(media.resolve_observation_file(obs))
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/observations/{obs_id}/spectrogram")
+def observation_spectrogram(obs_id: str) -> FileResponse:
+    """Return a spectrogram PNG for an audio observation."""
+    obs = services.get_store().get_observation(obs_id)
+    if obs is None:
+        raise HTTPException(status_code=404, detail=f"unknown observation: {obs_id}")
+    if obs.source_type != "audio":
+        raise HTTPException(status_code=400, detail="spectrogram needs an audio observation")
+    try:
+        return FileResponse(media.spectrogram_path(obs), media_type="image/png")
+    except (FileNotFoundError, ValueError) as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @app.post("/analyze", response_model=AnalysisSummary)
 def analyze() -> AnalysisSummary:
     """Run noise gate, open-set novelty check and unknown clustering on all observations."""
@@ -166,6 +193,13 @@ def clear_last_upload() -> dict:
     return {"ok": True}
 
 
+@app.delete("/results")
+def clear_results() -> dict:
+    """Delete all stored observations and results. Source files on disk are kept."""
+    services.clear_results()
+    return {"ok": True}
+
+
 @app.post("/evaluate/adaption", response_model=EvaluationSummary)
 def evaluate_adaption() -> EvaluationSummary:
     """Send every fused result to the Adaption-hosted reviewer model for a second opinion."""
@@ -204,6 +238,52 @@ async def predict_image_file(file: UploadFile = File(...), top_k: int = 5) -> Pr
         return services.get_image_model().predict(tmp_path, top_k=top_k)
     finally:
         tmp_path.unlink(missing_ok=True)
+
+
+# --- Bonus Mission 02: Ghost Population --------------------------------
+
+def _ghost_call(func):
+    try:
+        return func()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/ghost/overview")
+def ghost_overview() -> dict:
+    return _ghost_call(ghost_service.overview)
+
+
+@app.post("/ghost/analyze")
+def ghost_analyze() -> dict:
+    return _ghost_call(ghost_service.analyze)
+
+
+@app.get("/ghost/probabilities")
+def ghost_probabilities(site_id: str | None = None, species_id: str | None = None,
+                        wave: str | None = None, split: str | None = None) -> list[dict]:
+    return _ghost_call(lambda: ghost_service.probabilities(site_id, species_id, wave, split))
+
+
+@app.get("/ghost/trends")
+def ghost_trends(site_id: str | None = None, region: str | None = None,
+                 split: str | None = None) -> list[dict]:
+    return _ghost_call(lambda: ghost_service.trends(site_id, region, split))
+
+
+@app.get("/ghost/regional")
+def ghost_regional() -> list[dict]:
+    return _ghost_call(ghost_service.regional_summary)
+
+
+@app.get("/ghost/field-plan")
+def ghost_field_plan() -> dict:
+    return _ghost_call(ghost_service.field_plan)
+
+
+@app.get("/ghost/report", response_class=PlainTextResponse)
+def ghost_report() -> PlainTextResponse:
+    return _ghost_call(lambda: PlainTextResponse(ghost_service.report_text(), media_type="text/markdown"))
 
 
 _DASHBOARD = Path(__file__).parent / "static" / "index.html"

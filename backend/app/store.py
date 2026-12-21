@@ -99,6 +99,14 @@ class Store:
                 """
             )
 
+    def clear_all(self) -> None:
+        """Delete all stored results and metadata. Source files on disk are kept."""
+        tables = ["observations", "predictions", "features", "analysis", "clusters",
+                  "reviews", "expert_reviews", "expert_labels", "meta"]
+        with self._connect() as conn:
+            for table in tables:
+                conn.execute(f"DELETE FROM {table}")
+
     def save_observations(self, observations: list[Observation]) -> None:
         with self._connect() as conn:
             conn.executemany(

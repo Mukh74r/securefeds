@@ -1,0 +1,4 @@
+region,scope,sites,units,mean_occ_w0,mean_occ_w1,mean_occ_w2,mean_occ_w3,occ_change,occ_change_ci_low,occ_change_ci_high,expected_conservation_loss,expected_conservation_loss_ci_low,expected_conservation_loss_ci_high,loss_uncertainty,priority_score,genuine_losses,misleading_declines,hidden_losses,naive_presence_w0,naive_presence_w3,priority_rank
+CENTRAL,BLIND,20,200,0.5876,0.5818,0.472,0.4436,-0.144,-0.1699,-0.119,129.8129,120.6821,139.3441,124.6557,192.1407,51,1,15,0.7,0.63,1
+NORTH,BLIND,20,200,0.536,0.5387,0.4883,0.4643,-0.0718,-0.1097,-0.032,88.8287,79.4245,98.3246,125.824,151.7407,29,9,7,0.695,0.53,2
+SOUTH,BLIND,20,200,0.5436,0.5403,0.5234,0.5058,-0.0378,-0.0602,-0.0171,85.7655,79.1067,92.4353,96.2392,133.8851,33,0,19,0.665,0.78,3
