@@ -180,7 +180,7 @@ https://adaptionlabs.ai/app/auth/referral?ref=
 - Monitoring: `python scripts/monitor_adaption_training.py <run_id>` or
   `GET /api/adaption/run/{run_id}/status`.
 
-## API
+##  API
 
 See the full table in the code. Main groups:
 
